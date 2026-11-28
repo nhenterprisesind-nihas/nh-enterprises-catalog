@@ -3,16 +3,20 @@ import { Analytics } from "@vercel/analytics/next";
 import { CartProvider } from "@/context/CartContext";
 import { WhatsAppProductProvider } from "@/context/WhatsAppProductContext";
 import { createThemeBootstrapScript } from "@/lib/festivalThemes";
+import { SITE_NAME } from "@/lib/site";
 import BannerBar from "@/components/BannerBar";
 import WhatsAppButton from "@/components/WhatsAppButton";
-import { BUSINESS_PROFILE, SITE_URL } from "@/lib/businessProfile";
+import { SITE_URL } from "@/lib/businessProfile";
 import "./globals.css";
+
+const homeTitle = `${SITE_NAME} | Jewellery, Hair Accessories, Stationery and Kids Toys, Home and Decor, Sarees, Bags and Combo Deals in Chennai`;
+const homeDescription =
+  "Shop jewellery, hair accessories, stationery and kids toys, home and decor, sarees, bags and combo deals with local delivery in Chennai and WhatsApp ordering.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "NH Enterprises | Online Retail",
-  description:
-    "Discover curated jewellery, sarees, clothing, books, gifts and everyday essentials. Shop with confidence through NH Enterprises.",
+  title: homeTitle,
+  description: homeDescription,
   alternates: { canonical: "/" },
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
     ? {
@@ -23,17 +27,24 @@ export const metadata: Metadata = {
     : {}),
   openGraph: {
     type: "website",
-    siteName: BUSINESS_PROFILE.name,
-    title: "NH Enterprises | Online Retail",
-    description:
-      "Discover More. Celebrate Every Occasion. Shop with Confidence.",
+    siteName: SITE_NAME,
+    title: homeTitle,
+    description: homeDescription,
     url: SITE_URL,
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: SITE_NAME,
+      },
+    ],
   },
   twitter: {
-    card: "summary",
-    title: "NH Enterprises | Online Retail",
-    description:
-      "Discover More. Celebrate Every Occasion. Shop with Confidence.",
+    card: "summary_large_image",
+    title: homeTitle,
+    description: homeDescription,
+    images: ["/og-image.png"],
   },
 };
 

@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import InfoPageLayout from "@/components/InfoPageLayout";
 import { createPageMetadata } from "@/lib/pageMetadata";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata(
   "/about",
   "About Us",
-  "Discover NH Enterprises, a multi-category online retail destination offering curated products and convenient WhatsApp ordering."
+  `Discover ${SITE_NAME}, a multi-category online retail destination offering curated products and convenient WhatsApp ordering.`
 );
 
 const collections = [
-  "Jewellery, traditional earrings, jumkhas and temple jewellery",
-  "Kanchipuram silk sarees and handloom sarees",
-  "Children's clothing",
-  "Books, stationery, toys and gifts",
-  "Lifestyle products and everyday essentials",
+  "Jewellery",
+  "Hair accessories",
+  "Stationery and kids toys",
+  "Home and decor",
+  "Sarees",
+  "Bags",
+  "Combo deals",
 ];
 
 const benefits = [
@@ -34,14 +37,12 @@ export default function AboutPage() {
           About us
         </p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-gray-900 sm:text-4xl">
-          Discover More. Celebrate Every Occasion. Shop with Confidence.
+          {SITE_TAGLINE}
         </h1>
         <p className="mt-6 leading-7 text-gray-700">
-          NH Enterprises is a multi-category online retail destination offering
-          jewellery, traditional earrings, jumkhas, temple jewellery,
-          Kanchipuram silk sarees, handloom sarees, children&apos;s clothing,
-          books, stationery, toys, gifts, lifestyle products and everyday
-          essentials.
+          {SITE_NAME} is a multi-category online retail destination offering
+          jewellery, hair accessories, stationery and kids toys, home and
+          decor, sarees, bags and combo deals.
         </p>
 
         <section className="mt-9">
@@ -57,7 +58,7 @@ export default function AboutPage() {
 
         <section className="mt-9">
           <h2 className="text-xl font-semibold text-gray-900">
-            Shopping with NH Enterprises
+            Shopping with {SITE_NAME}
           </h2>
           <ul className="mt-4 list-disc space-y-2 pl-6 leading-7 text-gray-700">
             {benefits.map((benefit) => (
@@ -67,7 +68,7 @@ export default function AboutPage() {
         </section>
 
         <p className="mt-10 border-t border-gray-200 pt-6 text-lg font-semibold text-brand-dark">
-          NH Enterprises – A World of Choices, Just a Message Away.
+          {SITE_NAME} – A World of Choices, Just a Message Away.
         </p>
       </article>
     </InfoPageLayout>

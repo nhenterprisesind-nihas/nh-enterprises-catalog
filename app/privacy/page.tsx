@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import InfoPageLayout from "@/components/InfoPageLayout";
 import { BUSINESS_PROFILE } from "@/lib/businessProfile";
 import { createPageMetadata } from "@/lib/pageMetadata";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata(
   "/privacy",
   "Privacy Policy",
-  "Learn how NH Enterprises handles customer information, communications, delivery details and website usage data."
+  `Learn how ${SITE_NAME} handles customer information, communications, delivery details and website usage data.`
 );
 
 export default function PrivacyPage() {

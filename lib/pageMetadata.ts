@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { BUSINESS_PROFILE, SITE_URL } from "@/lib/businessProfile";
+import { SITE_URL } from "@/lib/businessProfile";
+import { SITE_NAME } from "@/lib/site";
 
 export function createPageMetadata(
   path: string,
   title: string,
   description: string
 ): Metadata {
-  const fullTitle = `${title} | ${BUSINESS_PROFILE.name}`;
+  const fullTitle = `${title} | ${SITE_NAME}`;
   const url = new URL(path, SITE_URL).toString();
 
   return {
@@ -15,7 +16,7 @@ export function createPageMetadata(
     alternates: { canonical: path },
     openGraph: {
       type: "website",
-      siteName: BUSINESS_PROFILE.name,
+      siteName: SITE_NAME,
       title: fullTitle,
       description,
       url,

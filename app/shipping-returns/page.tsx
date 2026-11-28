@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import InfoPageLayout from "@/components/InfoPageLayout";
 import { createPageMetadata } from "@/lib/pageMetadata";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata(
   "/shipping-returns",
   "Shipping and Returns",
-  "Read NH Enterprises shipping, delivery, non-receipt and returns information."
+  `Read ${SITE_NAME} shipping, delivery, non-receipt and returns information.`
 );
 
 export default function ShippingReturnsPage() {

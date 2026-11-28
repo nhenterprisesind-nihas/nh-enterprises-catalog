@@ -7,6 +7,7 @@ import {
   BUSINESS_PROFILE,
   BUSINESS_SOCIAL_LINKS,
 } from "@/lib/businessProfile";
+import { SITE_TAGLINE } from "@/lib/site";
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -89,7 +90,7 @@ export default function Footer() {
               {BUSINESS_PROFILE.name}
             </h2>
             <p className="mt-2 text-sm text-brand-soft">
-              Discover More. Celebrate Every Occasion. Shop with Confidence.
+              {SITE_TAGLINE}
             </p>
             <Link
               href="/testimonials"

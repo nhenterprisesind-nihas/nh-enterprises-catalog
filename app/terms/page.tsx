@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import InfoPageLayout from "@/components/InfoPageLayout";
 import { createPageMetadata } from "@/lib/pageMetadata";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata(
   "/terms",
   "Terms and Conditions",
-  "Review the terms for using the NH Enterprises website and placing WhatsApp-based orders."
+  `Review the terms for using the ${SITE_NAME} website and placing WhatsApp-based orders.`
 );
 
 export default function TermsPage() {

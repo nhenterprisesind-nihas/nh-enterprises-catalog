@@ -1,5 +1,7 @@
+import { SITE_NAME } from "@/lib/site";
+
 export const BUSINESS_PROFILE = {
-  name: "NH Enterprises",
+  name: SITE_NAME,
   address: "NH Enterprises, Mogappair West, Chennai - 600037",
   addressShort: "Mogappair West, Chennai - 600037",
   whatsappNumber: "917810093955",

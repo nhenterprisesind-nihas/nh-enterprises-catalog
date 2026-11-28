@@ -10,6 +10,7 @@ import ProductImage from "@/components/ProductImage";
 import { optimizeImage } from "@/lib/images";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/businessProfile";
+import { SITE_NAME } from "@/lib/site";
 
 export const revalidate = 300;
 
@@ -66,7 +67,7 @@ export async function generateMetadata({
   const { product } = await findProduct(id);
   if (!product) notFound();
 
-  const title = `${product.name} | NH Enterprises`;
+  const title = `${product.name} | ${SITE_NAME}`;
   const description = product.description?.trim()
     ? product.description.trim().slice(0, 150)
     : `₹${product.retail_price} · ${product.category}. Order on WhatsApp.`;
@@ -134,9 +135,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       "@type": "Offer",
       url: productUrl,
       priceCurrency: "INR",
-      ...(Number.isFinite(product.retail_price) && product.retail_price > 0
-        ? { price: product.retail_price }
-        : {}),
+      price: product.retail_price,
       availability:
         product.stock > 0
           ? "https://schema.org/InStock"

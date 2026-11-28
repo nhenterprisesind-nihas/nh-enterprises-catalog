@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import InfoPageLayout from "@/components/InfoPageLayout";
 import TrackOrderForm from "@/components/TrackOrderForm";
 import { createPageMetadata } from "@/lib/pageMetadata";
+import { SITE_NAME } from "@/lib/site";
 
 const description =
-  "Enter your order number and registered mobile number to check the latest status of your order.";
+  `Enter your order number and registered mobile number to check the latest status of your ${SITE_NAME} order.`;
 
 export const metadata: Metadata = {
   ...createPageMetadata("/track-order", "Track Your Order", description),

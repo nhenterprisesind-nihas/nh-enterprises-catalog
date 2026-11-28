@@ -6,15 +6,19 @@ import {
   BUSINESS_SOCIAL_LINKS,
   SITE_URL,
 } from "@/lib/businessProfile";
+import { SITE_NAME, SITE_TAGLINE } from "@/lib/site";
 import { getProducts } from "@/lib/products";
 import type { Product } from "@/context/CartContext";
 
 export const revalidate = 300;
 
+const homeTitle = `${SITE_NAME} | Jewellery, Hair Accessories, Stationery and Kids Toys, Home and Decor, Sarees, Bags and Combo Deals in Chennai`;
+const homeDescription =
+  "Shop jewellery, hair accessories, stationery and kids toys, home and decor, sarees, bags and combo deals with local delivery in Chennai and WhatsApp ordering.";
+
 export const metadata: Metadata = {
-  title: "NH Enterprises | Online Retail",
-  description:
-    "Discover curated jewellery, sarees, clothing, books, gifts and everyday essentials. Shop with confidence through NH Enterprises.",
+  title: homeTitle,
+  description: homeDescription,
   alternates: { canonical: "/" },
 };
 
@@ -25,9 +29,31 @@ const homeStructuredData = {
   "@graph": [
     {
       "@type": "Organization",
-      name: BUSINESS_PROFILE.name,
+      name: SITE_NAME,
       url: SITE_URL,
       logo: logoUrl,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: "Mogappair West",
+        addressLocality: "Chennai",
+        postalCode: "600037",
+        addressCountry: "IN",
+      },
+      telephone: BUSINESS_PROFILE.whatsappDisplay,
+      openingHoursSpecification: {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: [
+          "Monday",
+          "Tuesday",
+          "Wednesday",
+          "Thursday",
+          "Friday",
+          "Saturday",
+          "Sunday",
+        ],
+        opens: "10:00",
+        closes: "18:00",
+      },
       sameAs: BUSINESS_SOCIAL_LINKS,
       contactPoint: {
         "@type": "ContactPoint",
@@ -37,8 +63,9 @@ const homeStructuredData = {
     },
     {
       "@type": "WebSite",
-      name: BUSINESS_PROFILE.name,
+      name: SITE_NAME,
       url: SITE_URL,
+      description: SITE_TAGLINE,
     },
   ],
 };

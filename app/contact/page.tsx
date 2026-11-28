@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import InfoPageLayout from "@/components/InfoPageLayout";
 import { BUSINESS_PROFILE } from "@/lib/businessProfile";
 import { createPageMetadata } from "@/lib/pageMetadata";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = createPageMetadata(
   "/contact",
   "Contact Us",
-  "Contact NH Enterprises by WhatsApp or email for product enquiries and customer assistance."
+  `Contact ${SITE_NAME} by WhatsApp or email for product enquiries and customer assistance.`
 );
 
 export default function ContactPage() {

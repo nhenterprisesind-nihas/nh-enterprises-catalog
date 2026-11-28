@@ -3,16 +3,17 @@ import Link from "next/link";
 import Footer from "@/components/Footer";
 import FestivalBanner from "@/components/FestivalBanner";
 import TestimonialsList from "@/components/TestimonialsList";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Testimonials | NH Enterprises",
-  description: "Customer feedback for products from NH Enterprises.",
+  title: `Testimonials | ${SITE_NAME}`,
+  description: `Customer feedback for products from ${SITE_NAME}.`,
   alternates: { canonical: "/testimonials" },
   openGraph: {
     type: "website",
-    siteName: "NH Enterprises",
-    title: "Testimonials | NH Enterprises",
-    description: "Customer feedback for products from NH Enterprises.",
+    siteName: SITE_NAME,
+    title: `Testimonials | ${SITE_NAME}`,
+    description: `Customer feedback for products from ${SITE_NAME}.`,
     url: "/testimonials",
   },
 };
