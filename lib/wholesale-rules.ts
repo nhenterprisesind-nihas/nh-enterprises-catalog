@@ -6,4 +6,4 @@ export const WHOLESALE_RULES = {
 
 // Editable refund-policy wording shown on the wholesale access page.
 export const WHOLESALE_REFUND_WORDING =
-  "Membership fees are non-refundable once wholesale access has been activated.";
+  "Please note that membership fees are final and non-refundable once purchased, regardless of order volume or usage.";
