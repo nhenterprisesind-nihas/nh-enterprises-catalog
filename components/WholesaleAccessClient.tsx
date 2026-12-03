@@ -210,12 +210,7 @@ export default function WholesaleAccessClient({
               Access is valid for {rules.membershipMonths} months from
               activation.
             </li>
-            <li>
-              <span className="font-semibold text-gray-800">
-                Refund wording (editable):
-              </span>{" "}
-              {refundWording}
-            </li>
+            <li>{refundWording}</li>
           </ul>
         </section>
 
