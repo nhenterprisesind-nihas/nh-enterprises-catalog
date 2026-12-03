@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import { supabase } from "@/lib/supabase";
+import { useCart } from "@/context/CartContext";
 
 type Profile = {
   full_name: string;
@@ -17,6 +18,7 @@ const confirmationPhrase = "DELETE MY ACCOUNT";
 
 export default function AccountPage() {
   const router = useRouter();
+  const { wholesaleMembership, wholesaleStatusLoaded } = useCart();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -291,6 +293,57 @@ export default function AccountPage() {
               Your profile could not be loaded.
             </p>
           )}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Wholesale membership
+              </h2>
+              <p className="mt-2 text-sm text-gray-600">
+                {!wholesaleMembership
+                  ? wholesaleStatusLoaded
+                    ? "No wholesale membership request found."
+                    : "Loading membership status..."
+                  : wholesaleMembership.status === "requested"
+                    ? "Requested — we'll contact you on WhatsApp."
+                    : wholesaleMembership.status === "revoked"
+                      ? "Revoked — contact us to renew."
+                      : wholesaleMembership.status === "active" &&
+                          wholesaleMembership.eligible
+                        ? "Active"
+                        : wholesaleMembership.status === "active"
+                          ? "Expired — contact us to renew."
+                          : "No request submitted."}
+              </p>
+              {wholesaleMembership?.status === "active" &&
+                wholesaleMembership.validUntil && (
+                  <p className="mt-1 text-sm text-gray-600">
+                    Valid until{" "}
+                    {new Date(
+                      `${wholesaleMembership.validUntil}T00:00:00`
+                    ).toLocaleDateString("en-IN")}
+                  </p>
+                )}
+              {wholesaleMembership?.eligible &&
+                wholesaleMembership.daysLeft !== null &&
+                wholesaleMembership.daysLeft <= 30 && (
+                  <p className="mt-2 text-sm font-medium text-amber-800">
+                    Your wholesale access expires in{" "}
+                    {wholesaleMembership.daysLeft}{" "}
+                    {wholesaleMembership.daysLeft === 1 ? "day" : "days"}.
+                    Contact us to renew.
+                  </p>
+                )}
+            </div>
+            <Link
+              href="/wholesale"
+              className="inline-flex min-h-11 items-center rounded-lg border border-brand-dark px-4 py-2 font-semibold text-brand-dark hover:bg-brand-dark hover:text-white"
+            >
+              Wholesale access
+            </Link>
+          </div>
         </section>
 
         <section className="mt-6 rounded-2xl border border-red-200 bg-white p-5 shadow-sm sm:p-8">

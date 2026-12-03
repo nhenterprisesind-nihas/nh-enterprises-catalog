@@ -30,6 +30,10 @@ export default function Cart() {
     setIsCartOpen,
     cartNotice,
     dismissCartNotice,
+    wholesaleMode,
+    wholesalePrices,
+    wholesaleMembership,
+    disableWholesaleMode,
   } = useCart();
 
   const [customerName, setCustomerName] = useState("");
@@ -135,16 +139,14 @@ export default function Cart() {
     };
   }, []);
 
-  const getItemPrice = (item: (typeof items)[0]) => {
-    switch (item.priceType) {
-      case "wholesale":
-        return item.product.wholesale_price;
-      case "retail":
-        return item.product.retail_price;
-      default:
-        return item.product.mrp;
-    }
-  };
+  const getItemPrice = (item: (typeof items)[0]) =>
+    wholesaleMode
+      ? wholesalePrices[item.product.id] ?? item.product.retail_price
+      : item.product.retail_price;
+  const wholesaleMinimum =
+    wholesaleMembership?.rules.minOrderValue ?? 1500;
+  const wholesaleMinimumReached =
+    !wholesaleMode || totalAmount >= wholesaleMinimum;
 
   const handleQuantityInput = (productName: string, value: string) => {
     if (value.trim() === "") return;
@@ -191,6 +193,7 @@ export default function Cart() {
         subtotal: totalAmount,
         shipping: 0,
         grandTotal: totalAmount,
+        priceMode: wholesaleMode ? "wholesale" : "retail",
         items: items.map((item) => ({
           name: item.product.name,
           quantity: item.quantity,
@@ -426,6 +429,8 @@ export default function Cart() {
                     const price = getItemPrice(item);
                     const subtotal = price * item.quantity;
                     const availableStock = getAvailableStock(item.product.stock);
+                    const hasWholesalePrice =
+                      typeof wholesalePrices[item.product.id] === "number";
 
                     return (
                       <div
@@ -456,11 +461,13 @@ export default function Cart() {
                               {item.product.name}
                             </h4>
                             <p className="text-gray-500 text-xs capitalize">
-                              {item.priceType} · ₹{price.toLocaleString("en-IN")}/pc
+                              {wholesaleMode
+                                ? hasWholesalePrice
+                                  ? "Wholesale"
+                                  : "Standard price"
+                                : "Retail"}{" "}
+                              · ₹{price.toLocaleString("en-IN")}/pc
                             </p>
-                            {item.priceType === "wholesale" && (
-                              <p className="text-amber-600 text-xs font-medium">MOQ: 10 units</p>
-                            )}
                           </div>
 
                           {/* Remove */}
@@ -521,6 +528,26 @@ export default function Cart() {
 
                   {/* Summary */}
                   <div className="border-t border-gray-200 pt-4 mt-4 space-y-2">
+                    {wholesaleMode && (
+                      <div className="rounded-lg border border-brand/20 bg-brand-soft/30 p-3 text-sm text-brand-dark">
+                        <p className="font-semibold">
+                          Wholesale minimum ₹
+                          {wholesaleMinimum.toLocaleString("en-IN")}
+                        </p>
+                        <p className="mt-1 text-xs">
+                          {wholesaleMinimumReached
+                            ? "Minimum reached. Your order is ready."
+                            : `Add ₹${(wholesaleMinimum - totalAmount).toLocaleString("en-IN")} more to reach the minimum.`}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={disableWholesaleMode}
+                          className="mt-2 text-xs font-semibold underline underline-offset-2"
+                        >
+                          Switch to retail prices
+                        </button>
+                      </div>
+                    )}
                     <div className="flex justify-between text-gray-500 text-sm">
                       <span>Items</span>
                       <span>{totalItems}</span>
@@ -665,7 +692,11 @@ export default function Cart() {
                   <div className="space-y-3 pt-4">
                     <button
                       onClick={handleSubmitOrder}
-                      disabled={!customerName || !customerPhone}
+                      disabled={
+                        !customerName ||
+                        !customerPhone ||
+                        !wholesaleMinimumReached
+                      }
                       className="w-full bg-brand text-on-brand font-semibold py-3 rounded-lg hover:bg-brand-dark transition-colors flex items-center justify-center gap-2 shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <svg aria-hidden="true" className="hidden" viewBox="0 0 24 24" fill="currentColor">

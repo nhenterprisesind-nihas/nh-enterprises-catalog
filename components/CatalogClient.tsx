@@ -12,7 +12,11 @@ import ProductCard from "@/components/ProductCard";
 import ProductCardSkeleton from "@/components/ProductCardSkeleton";
 import Cart from "@/components/Cart";
 import SiteHeader from "@/components/SiteHeader";
-import { Product, useCart } from "@/context/CartContext";
+import {
+  getDisplayedProductPrice,
+  Product,
+  useCart,
+} from "@/context/CartContext";
 import Footer from "@/components/Footer";
 import FilterBar, {
   CategoryFilter,
@@ -38,7 +42,11 @@ export default function CatalogClient({
 }: {
   initialProducts: Product[];
 }) {
-  const { reconcileProducts } = useCart();
+  const {
+    reconcileProducts,
+    wholesaleMode,
+    wholesalePrices,
+  } = useCart();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [loading, setLoading] = useState(initialProducts.length === 0);
   const hasReadInitialCategoryRef = useRef(false);
@@ -216,14 +224,21 @@ export default function CatalogClient({
     PRICE_RANGES.forEach((range) => counts.set(range.id, 0));
 
     productsToCount.forEach((product) => {
-      const range = getPriceRangeForValue(product.retail_price);
+      const range = getPriceRangeForValue(
+        getDisplayedProductPrice(product, wholesaleMode, wholesalePrices)
+      );
       if (range) {
         counts.set(range.id, (counts.get(range.id) ?? 0) + 1);
       }
     });
 
     return { allPrices: productsToCount.length, byRange: counts };
-  }, [searchAndCategoryFilteredProducts, deferredInStockOnly]);
+  }, [
+    searchAndCategoryFilteredProducts,
+    deferredInStockOnly,
+    wholesaleMode,
+    wholesalePrices,
+  ]);
 
   const filteredProducts = useMemo(() => {
     const selectedRange = PRICE_RANGES.find(
@@ -232,7 +247,9 @@ export default function CatalogClient({
     const priceFilteredProducts = selectedRange
       ? searchAndCategoryFilteredProducts.filter(
           (product) =>
-            getPriceRangeForValue(product.retail_price)?.id === selectedRange.id
+            getPriceRangeForValue(
+              getDisplayedProductPrice(product, wholesaleMode, wholesalePrices)
+            )?.id === selectedRange.id
         )
       : searchAndCategoryFilteredProducts;
     const stockFilteredProducts = deferredInStockOnly
@@ -246,16 +263,18 @@ export default function CatalogClient({
         deferredSortOption === "price-low-to-high" ||
         deferredSortOption === "price-high-to-low"
       ) {
-        const aMissingPrice = !Number.isFinite(a.retail_price) || a.retail_price === 0;
-        const bMissingPrice = !Number.isFinite(b.retail_price) || b.retail_price === 0;
+        const aPrice = getDisplayedProductPrice(a, wholesaleMode, wholesalePrices);
+        const bPrice = getDisplayedProductPrice(b, wholesaleMode, wholesalePrices);
+        const aMissingPrice = !Number.isFinite(aPrice) || aPrice === 0;
+        const bMissingPrice = !Number.isFinite(bPrice) || bPrice === 0;
         if (aMissingPrice !== bMissingPrice) {
           return aMissingPrice ? 1 : -1;
         }
 
         const priceOrder =
           deferredSortOption === "price-low-to-high"
-            ? a.retail_price - b.retail_price
-            : b.retail_price - a.retail_price;
+            ? aPrice - bPrice
+            : bPrice - aPrice;
         return priceOrder || b.originalRowIndex - a.originalRowIndex;
       }
 
@@ -273,6 +292,8 @@ export default function CatalogClient({
     deferredSelectedPriceRange,
     deferredInStockOnly,
     deferredSortOption,
+    wholesaleMode,
+    wholesalePrices,
   ]);
 
   const handleSearchQueryChange = useCallback((value: string) => {
@@ -441,7 +462,6 @@ function getSampleProducts(): Product[] {
       category: "Clothing",
       mrp: 12999,
       retail_price: 9999,
-      wholesale_price: 7499,
       images: [
         "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400",
         "https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=400",

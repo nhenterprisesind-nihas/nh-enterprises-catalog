@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { getAvailableStock, Product, useCart } from "@/context/CartContext";
+import {
+  getAvailableStock,
+  getDisplayedProductPrice,
+  Product,
+  useCart,
+} from "@/context/CartContext";
 import { getWhatsAppShareUrl } from "@/lib/share";
 import { buildProductMessage, getWhatsAppUrl } from "@/lib/whatsapp";
 import { trackEvent } from "@/lib/trackEvent";
@@ -17,7 +22,7 @@ export default function ProductDetailView({
 }: {
   product: Product;
 }) {
-  const { addToCart } = useCart();
+  const { addToCart, wholesaleMode, wholesalePrices } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [selectedImage, setSelectedImage] = useState(0);
   const availableStock = getAvailableStock(product.stock);
@@ -27,22 +32,25 @@ export default function ProductDetailView({
       ? product.retail_price
       : null;
   const mrp =
-    Number.isFinite(product.mrp) && retailPrice !== null && product.mrp > retailPrice
+    Number.isFinite(product.mrp) && product.mrp > 0
       ? product.mrp
       : null;
-  const wholesalePrice =
-    Number.isFinite(product.wholesale_price) && product.wholesale_price > 0
-      ? product.wholesale_price
-      : null;
+  const displayedPrice = getDisplayedProductPrice(
+    product,
+    wholesaleMode,
+    wholesalePrices
+  );
+  const hasWholesalePrice =
+    wholesaleMode && typeof wholesalePrices[product.id] === "number";
   const discountPercent =
-    mrp !== null && retailPrice !== null
+    mrp !== null && retailPrice !== null && mrp > retailPrice
       ? Math.round(((mrp - retailPrice) / mrp) * 100)
       : 0;
   const whatsappOrderUrl = getWhatsAppUrl(buildProductMessage(product));
 
   const addProductToCart = () => {
     if (!isOutOfStock) {
-      addToCart(product, Math.min(quantity, availableStock), "retail");
+      addToCart(product, Math.min(quantity, availableStock));
     }
   };
 
@@ -145,34 +153,33 @@ export default function ProductDetailView({
         <div className="mt-5 space-y-2">
           {retailPrice !== null ? (
             <div className="flex flex-wrap items-center gap-3">
+              {wholesaleMode && (
+                <span className="w-full text-sm font-semibold text-brand-dark">
+                  {hasWholesalePrice ? "Wholesale" : "Standard price"}
+                </span>
+              )}
               <p className="text-3xl font-bold text-gray-900">
-                {formatPrice(retailPrice)}
+                {formatPrice(displayedPrice)}
               </p>
               {mrp !== null && (
                 <>
                   <span className="text-base text-gray-400 line-through">
                     {formatPrice(mrp)}
                   </span>
-                  <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent">
-                    {discountPercent}% off
-                  </span>
+                  {!wholesaleMode && discountPercent > 0 && (
+                    <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent">
+                      {discountPercent}% off
+                    </span>
+                  )}
                 </>
               )}
             </div>
           ) : (
             <p className="text-lg font-medium text-gray-500">Price not available</p>
           )}
-          {mrp !== null && retailPrice !== null && (
+          {!wholesaleMode && mrp !== null && retailPrice !== null && (
             <p className="text-sm font-medium text-brand-dark">
               You save {formatPrice(mrp - retailPrice)}
-            </p>
-          )}
-          {wholesalePrice !== null && (
-            <p className="border-t border-gray-100 pt-2 text-sm text-gray-600">
-              Wholesale price:{" "}
-              <span className="font-semibold text-gray-800">
-                {formatPrice(wholesalePrice)}
-              </span>
             </p>
           )}
         </div>

@@ -11,6 +11,7 @@ interface OrderAlert {
   createdAt: string;
   customerName: string;
   pincode: string;
+  priceType?: "retail" | "wholesale";
   items: OrderAlertItem[];
 }
 
@@ -63,6 +64,7 @@ function formatOrderMessage(order: OrderAlert): string {
 
   return [
     `🛍 New order ${escapeAndTruncate(order.orderNo, 120)}`,
+    ...(order.priceType === "wholesale" ? ["Wholesale order"] : []),
     `Total: ₹${escapeAndTruncate(
       order.grandTotal.toLocaleString("en-IN"),
       100
@@ -126,5 +128,55 @@ export async function sendOrderAlert(order: OrderAlert): Promise<void> {
     );
   } catch {
     console.error("Order alert failed");
+  }
+}
+
+export async function sendWholesaleRequestAlert(
+  businessName: string,
+  city: string
+): Promise<void> {
+  try {
+    const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+    const chatIds =
+      process.env.TELEGRAM_CHAT_ID?.split(",")
+        .map((chatId) => chatId.trim())
+        .filter(Boolean) ?? [];
+
+    if (!token || chatIds.length === 0) {
+      console.warn("Wholesale request alert not configured");
+      return;
+    }
+
+    const text = `New wholesale request: ${escapeAndTruncate(
+      businessName,
+      120
+    )}, ${escapeAndTruncate(city, 80)}`;
+    const url = `https://api.telegram.org/bot${token}/sendMessage`;
+    await Promise.all(
+      chatIds.map(async (chatId) => {
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              chat_id: chatId,
+              text,
+              parse_mode: "HTML",
+              disable_web_page_preview: true,
+            }),
+            signal: AbortSignal.timeout(5000),
+          });
+          if (!response.ok) {
+            console.error(
+              `Wholesale request alert failed (HTTP ${response.status})`
+            );
+          }
+        } catch {
+          console.error("Wholesale request alert request failed");
+        }
+      })
+    );
+  } catch {
+    console.error("Wholesale request alert failed");
   }
 }

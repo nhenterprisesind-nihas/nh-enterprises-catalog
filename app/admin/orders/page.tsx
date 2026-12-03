@@ -12,12 +12,14 @@ interface Order {
   status: OrderStatus;
   created_at: string;
   confirmation_opened_at: string | null;
+  price_type: "retail" | "wholesale";
 }
 
 export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [needsMessageOnly, setNeedsMessageOnly] = useState(false);
+  const [wholesaleOnly, setWholesaleOnly] = useState(false);
   const [messageActionError, setMessageActionError] = useState("");
 
   useEffect(() => {
@@ -69,12 +71,13 @@ export default function OrdersPage() {
     }
   }
 
-  const visibleOrders = needsMessageOnly
-    ? orders.filter(
-        (order) =>
-          order.status === ORDER_STATUS.PLACED && !order.confirmation_opened_at
-      )
-    : orders;
+  const visibleOrders = orders.filter(
+    (order) =>
+      (!needsMessageOnly ||
+        (order.status === ORDER_STATUS.PLACED &&
+          !order.confirmation_opened_at)) &&
+      (!wholesaleOnly || order.price_type === "wholesale")
+  );
 
   return (
     <>
@@ -100,6 +103,18 @@ export default function OrdersPage() {
           }`}
         >
           Needs message
+        </button>
+        <button
+          type="button"
+          aria-pressed={wholesaleOnly}
+          onClick={() => setWholesaleOnly((current) => !current)}
+          className={`min-h-10 rounded-lg border px-4 py-2 text-sm font-semibold ${
+            wholesaleOnly
+              ? "border-brand bg-brand text-on-brand"
+              : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+          }`}
+        >
+          Wholesale
         </button>
         {needsMessageOnly && (
           <span className="text-sm text-slate-500">
@@ -136,7 +151,13 @@ export default function OrdersPage() {
             ) : visibleOrders.length === 0 ? (
               <tr>
                 <td colSpan={6} className="text-center py-8">
-                  {needsMessageOnly ? "No orders need a message." : "No orders found."}
+                  {needsMessageOnly && wholesaleOnly
+                    ? "No wholesale orders need a message."
+                    : needsMessageOnly
+                      ? "No orders need a message."
+                      : wholesaleOnly
+                        ? "No wholesale orders found."
+                        : "No orders found."}
                 </td>
               </tr>
             ) : (
@@ -159,6 +180,11 @@ export default function OrdersPage() {
                             Needs message
                           </span>
                         )}
+                      {order.price_type === "wholesale" && (
+                        <span className="rounded-full bg-purple-100 px-2 py-1 text-[11px] font-semibold text-purple-800">
+                          Wholesale
+                        </span>
+                      )}
                     </div>
                   </td>
 

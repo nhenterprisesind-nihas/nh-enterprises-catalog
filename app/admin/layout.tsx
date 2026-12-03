@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import LogoutButton from "@/components/LogoutButton";
+import AdminWholesaleBadge from "@/components/AdminWholesaleBadge";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { redirect } from "next/navigation";
 
@@ -30,6 +31,7 @@ export default async function AdminLayout({
   const isOrders = pathname.startsWith("/admin/orders");
   const isTestimonials = pathname.startsWith("/admin/testimonials");
   const isReports = pathname.startsWith("/admin/reports");
+  const isWholesale = pathname.startsWith("/admin/wholesale");
   const isInvoice = pathname.includes("/invoice");
 
   if (isInvoice) {
@@ -75,6 +77,18 @@ export default async function AdminLayout({
             }`}
           >
             📦 Orders
+          </Link>
+
+          <Link
+            href="/admin/wholesale"
+            className={`flex items-center justify-between rounded-lg px-4 py-3 transition ${
+              isWholesale
+                ? "bg-brand text-on-brand"
+                : "hover:bg-slate-800"
+            }`}
+          >
+            <span>🏷️ Wholesale</span>
+            <AdminWholesaleBadge />
           </Link>
 
           <Link

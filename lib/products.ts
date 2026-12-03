@@ -70,7 +70,6 @@ export function parseProducts(csvText: string): Product[] {
       category: row.category?.trim() || "",
       mrp: parseFloat(row.mrp) || 0,
       retail_price: parseFloat(row.retail_price) || 0,
-      wholesale_price: parseFloat(row.wholesale_price) || 0,
       images,
       stock: parseInt(row.stock) || 0,
       originalRowIndex,

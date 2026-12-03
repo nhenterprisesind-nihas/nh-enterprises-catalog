@@ -1,6 +1,8 @@
 import type { OrderStatus } from "./order-status";
 
 export const BRAND_NAME = "Nikshas Collections";
+export const PAYMENT_DETAILS_TEXT =
+  "Please pay the wholesale membership fee using these details: [EDIT WITH PAYMENT DETAILS].";
 export const PAYMENT_NOTE =
   "Please reply YES to confirm, and we'll share the payment details here.";
 export const CONFIRM_WITHIN = "within a few hours";
@@ -15,6 +17,7 @@ export interface OrderMessageOrder {
   pincode: string | null;
   courier?: string | null;
   tracking_number?: string | null;
+  price_type?: "retail" | "wholesale" | null;
 }
 
 export interface OrderMessageItem {
@@ -58,6 +61,7 @@ export function buildConfirmationMessage(
     greeting,
     "",
     `🧾 *Order:* ${cleanLine(order.order_no)}`,
+    ...(order.price_type === "wholesale" ? ["🏷️ *Wholesale order*"] : []),
     "",
     "🛍️ *Items*",
     ...items.slice(0, itemCount).map(

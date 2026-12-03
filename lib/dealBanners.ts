@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Product } from "@/context/CartContext";
 import { getProducts } from "@/lib/products";
+import { getWholesalePrices } from "@/lib/wholesale-prices";
 
 const CONFIG = {
   minPct: 10,
@@ -268,12 +269,10 @@ export async function getDealSlides(): Promise<DealSlide[]> {
   const products = await getProducts();
   const today = getToday();
   const qualifyingProducts = getDiscountedProducts(products);
-  const hasWholesaleProduct = products.some(
-    (product) =>
-      typeof product.wholesale_price === "number" &&
-      Number.isFinite(product.wholesale_price) &&
-      product.wholesale_price > 0
-  );
+  const wholesalePrices = process.env.WHOLESALE_SHEET_URL?.trim()
+    ? await getWholesalePrices()
+    : {};
+  const hasWholesaleProduct = Object.keys(wholesalePrices).length > 0;
 
   if (qualifyingProducts.length === 0) {
     return addBackgrounds(

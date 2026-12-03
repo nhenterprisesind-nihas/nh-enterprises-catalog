@@ -1,7 +1,12 @@
 "use client";
 
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import { getAvailableStock, Product, useCart } from "@/context/CartContext";
+import {
+  getAvailableStock,
+  getDisplayedProductPrice,
+  Product,
+  useCart,
+} from "@/context/CartContext";
 import Link from "next/link";
 import { getWhatsAppShareUrl } from "@/lib/share";
 import { trackEvent } from "@/lib/trackEvent";
@@ -48,8 +53,7 @@ interface ProductCardProps {
 }
 
 function ProductCard({ product, eagerImage }: ProductCardProps) {
-  const { addToCart } = useCart();
-  const [selectedPrice, setSelectedPrice] = useState<"retail" | "wholesale">("retail");
+  const { addToCart, wholesaleMode, wholesalePrices } = useCart();
   const [quantity, setQuantity] = useState(1);
   const [imageError, setImageError] = useState<Set<number>>(new Set());
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -57,22 +61,11 @@ function ProductCard({ product, eagerImage }: ProductCardProps) {
   const [galleryIndex, setGalleryIndex] = useState(0);
   const sliderRef = useRef<HTMLDivElement>(null);
 
-  const MOQ_WHOLESALE = 10;
   const availableStock = getAvailableStock(product.stock);
   const isOutOfStock = availableStock === 0;
 
   const images = product.images.length > 0 ? product.images : [];
   const hasMultipleImages = images.length > 1;
-
-  const getPrice = () => {
-    switch (selectedPrice) {
-      case "wholesale":
-        return product.wholesale_price;
-      case "retail":
-      default:
-        return product.retail_price;
-    }
-  };
 
   const handleQuantityChange = (value: string) => {
     if (isOutOfStock || value.trim() === "") return;
@@ -83,8 +76,7 @@ function ProductCard({ product, eagerImage }: ProductCardProps) {
 
   const handleAdd = () => {
     if (isOutOfStock) return;
-    const effectiveQty = selectedPrice === "wholesale" ? Math.max(quantity, MOQ_WHOLESALE) : quantity;
-    addToCart(product, effectiveQty, selectedPrice);
+    addToCart(product, quantity);
   };
 
   const handleImageError = (index: number) => {
@@ -114,17 +106,24 @@ function ProductCard({ product, eagerImage }: ProductCardProps) {
   };
 
   const discountPercent =
-  product.mrp > product.retail_price
-    ? Math.round(
-        ((product.mrp - product.retail_price) / product.mrp) * 100
-      )
-    : 0;
+    product.mrp > product.retail_price
+      ? Math.round(
+          ((product.mrp - product.retail_price) / product.mrp) * 100
+        )
+      : 0;
+  const displayedPrice = getDisplayedProductPrice(
+    product,
+    wholesaleMode,
+    wholesalePrices
+  );
+  const hasWholesalePrice =
+    wholesaleMode && typeof wholesalePrices[product.id] === "number";
 
   return (
     <>
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden flex flex-col shadow-sm hover:shadow-md transition-shadow duration-200">
         <div className="relative w-full h-48 bg-gray-100 overflow-hidden group">
-        {discountPercent > 0 && (
+        {!wholesaleMode && discountPercent > 0 && (
           <div className="absolute top-2 left-2 z-20 bg-accent text-on-accent text-xs font-bold px-2 py-1 rounded-full shadow">
             {discountPercent}% OFF
         </div>
@@ -248,46 +247,26 @@ function ProductCard({ product, eagerImage }: ProductCardProps) {
           </p>
 
           <div className="space-y-2 mb-3">
-            <div className="grid grid-cols-3 gap-1">
+            <div className="grid grid-cols-2 gap-1">
               <div
                 className="text-center p-2 rounded-md text-xs bg-gray-50 border border-gray-200 cursor-default"
               >
                 <div className="font-medium text-gray-400 line-through">MRP</div>
                 <div className="text-sm font-bold text-gray-400 line-through">₹{product.mrp.toLocaleString("en-IN")}</div>
               </div>
-              <button
-                onClick={() => setSelectedPrice("retail")}
-                className={`text-center p-2 rounded-md text-xs transition-all ${
-                  selectedPrice === "retail"
-                    ? "bg-brand text-on-brand font-bold"
-                    : "bg-brand-soft text-ink hover:bg-brand-soft"
-                }`}
-              >
-                <div className="font-medium">Retail</div>
-                <div className="text-sm font-bold">₹{product.retail_price.toLocaleString("en-IN")}</div>
-              </button>
-              <button
-                onClick={() => {
-                  setSelectedPrice("wholesale");
-                  if (quantity < MOQ_WHOLESALE && !isOutOfStock) {
-                    setQuantity(Math.min(MOQ_WHOLESALE, availableStock));
-                  }
-                }}
-                className={`text-center p-2 rounded-md text-xs transition-all ${
-                  selectedPrice === "wholesale"
-                    ? "bg-brand text-on-brand font-bold"
-                    : "bg-brand-soft text-ink hover:bg-brand-soft"
-                }`}
-              >
-                <div className="font-medium">Wholesale</div>
-                <div className="text-sm font-bold">₹{product.wholesale_price.toLocaleString("en-IN")}</div>
-              </button>
+              <div className="text-center p-2 rounded-md text-xs bg-brand text-on-brand font-bold">
+                <div className="font-medium">
+                  {wholesaleMode
+                    ? hasWholesalePrice
+                      ? "Wholesale"
+                      : "Standard price"
+                    : "Retail"}
+                </div>
+                <div className="text-sm font-bold">
+                  ₹{displayedPrice.toLocaleString("en-IN")}
+                </div>
+              </div>
             </div>
-            {selectedPrice === "wholesale" && (
-              <p className="text-amber-600 text-xs text-center font-medium bg-amber-50 py-1 rounded">
-                ⚡ MOQ: 10 units minimum
-              </p>
-            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -328,7 +307,7 @@ function ProductCard({ product, eagerImage }: ProductCardProps) {
             >
               {isOutOfStock
                 ? "Out of stock"
-                : `Add ₹${(getPrice() * quantity).toLocaleString("en-IN")}`}
+                : `Add ₹${(displayedPrice * quantity).toLocaleString("en-IN")}`}
             </button>
           </div>
 

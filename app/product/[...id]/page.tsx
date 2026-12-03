@@ -6,11 +6,12 @@ import ProductDetailView from "@/components/ProductDetailView";
 import ReconcileCartProducts from "@/components/ReconcileCartProducts";
 import SetWhatsAppProduct from "@/components/SetWhatsAppProduct";
 import { getProducts } from "@/lib/products";
-import ProductImage from "@/components/ProductImage";
 import { optimizeImage } from "@/lib/images";
 import JsonLd from "@/components/JsonLd";
 import { SITE_URL } from "@/lib/businessProfile";
 import { SITE_NAME } from "@/lib/site";
+import SiteHeader from "@/components/SiteHeader";
+import ProductRecommendationCard from "@/components/ProductRecommendationCard";
 
 export const revalidate = 300;
 
@@ -179,6 +180,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     <>
       <JsonLd data={productStructuredData} />
       <JsonLd data={breadcrumbStructuredData} />
+      <SiteHeader />
     <main className="min-h-screen bg-surface px-4 py-8">
       <div className="mx-auto max-w-5xl">
         <nav aria-label="Breadcrumb" className="mb-6 text-sm text-gray-500">
@@ -205,38 +207,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
             </h2>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               {recommendations.map((recommendation) => (
-                <Link
+                <ProductRecommendationCard
                   key={recommendation.id}
-                  href={`/product/${recommendation.id}`}
-                  prefetch={false}
-                  className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-shadow hover:shadow-md"
-                >
-                  <div className="aspect-square bg-gray-100">
-                    {recommendation.images[0] && (
-                      <ProductImage
-                        key={recommendation.images[0]}
-                        src={recommendation.images[0]}
-                        alt={recommendation.name}
-                        width={320}
-                        height={320}
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                        placeholderClassName="flex h-full w-full items-center justify-center bg-gray-100 px-2 text-center text-xs text-gray-500"
-                      />
-                    )}
-                  </div>
-                  <div className="p-3">
-                    <h3 className="line-clamp-2 text-sm font-medium text-gray-900">
-                      {recommendation.name}
-                    </h3>
-                    {Number.isFinite(recommendation.retail_price) &&
-                      recommendation.retail_price > 0 && (
-                        <p className="mt-1 text-sm font-semibold text-brand-dark">
-                          ₹{recommendation.retail_price.toLocaleString("en-IN")}
-                        </p>
-                      )}
-                  </div>
-                </Link>
+                  product={recommendation}
+                />
               ))}
             </div>
           </section>

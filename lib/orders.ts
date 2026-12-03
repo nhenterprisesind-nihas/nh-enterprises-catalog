@@ -13,6 +13,7 @@ export interface SaveOrderRequest {
   subtotal: number;
   shipping: number;
   grandTotal: number;
+  priceMode?: "retail" | "wholesale";
   items: OrderItem[];
 }
 

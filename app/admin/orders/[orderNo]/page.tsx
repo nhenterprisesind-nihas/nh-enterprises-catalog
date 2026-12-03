@@ -29,6 +29,7 @@ interface Order {
   confirmation_opened_at: string | null;
   user_id: string | null;
   customer_update: string | null;
+  price_type: "retail" | "wholesale" | null;
   courier?: string | null;
   tracking_number?: string | null;
 }
@@ -327,6 +328,11 @@ export default function OrderDetailsPage({
             {order.user_id && (
               <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-dark">
                 Account order
+              </span>
+            )}
+            {order.price_type === "wholesale" && (
+              <span className="rounded-full bg-purple-100 px-3 py-1 text-xs font-semibold text-purple-800">
+                Wholesale
               </span>
             )}
           </div>

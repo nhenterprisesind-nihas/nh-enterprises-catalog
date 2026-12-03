@@ -1,12 +1,12 @@
 # Premium Product Catalog — Google Sheets Powered
 
-A luxury maroon & gold themed product catalog built with Next.js (App Router). Fetches product data from a Google Sheet and supports 3-tier pricing (MRP, Retail, Wholesale) with WhatsApp ordering.
+A luxury maroon & gold themed product catalog built with Next.js (App Router). Fetches product data from a Google Sheet and supports retail pricing with invite-only wholesale access and WhatsApp ordering.
 
 ## Features
 
 - 📊 **Google Sheets as CMS** — Update products by editing a spreadsheet
-- 💰 **3-Tier Pricing** — MRP, Retail, and Wholesale prices
-- 🛒 **Smart Cart** — Enforces MOQ (Minimum Order Quantity) of 10 for wholesale
+- 💰 **Retail Pricing** — MRP and retail prices are public; wholesale prices are served only to eligible members
+- 🛒 **Invite-only Wholesale Access** — Wholesale membership requests and server-validated wholesale orders
 - 📱 **WhatsApp Ordering** — One-click order submission via WhatsApp
 - 🎨 **Luxury Theme** — Maroon & gold responsive design
 - 🔍 **Search & Filter** — By category and product name
@@ -18,7 +18,7 @@ A luxury maroon & gold themed product catalog built with Next.js (App Router). F
 
 Create a new Google Sheet with these **exact column headers** in Row 1:
 
-| name | description | category | mrp | retail_price | wholesale_price | image_url | stock |
+| name | description | category | mrp | retail_price | image_url | stock |
 |------|-------------|----------|-----|-------------|-----------------|-----------|-------|
 | Premium Silk Saree | Handwoven Banarasi silk | Clothing | 12999 | 9999 | 7499 | https://... | 25 |
 | Organic Turmeric | 100% pure lakadong | Groceries | 599 | 449 | 349 | https://... | 150 |
@@ -32,7 +32,6 @@ Create a new Google Sheet with these **exact column headers** in Row 1:
 | `category` | Text | Category for filtering (e.g., Clothing, Groceries) |
 | `mrp` | Number | Maximum Retail Price in ₹ |
 | `retail_price` | Number | Retail/discounted price in ₹ |
-| `wholesale_price` | Number | Wholesale/bulk price in ₹ |
 | `image_url` | URL | Direct link to product image |
 | `stock` | Number | Available stock quantity (0 = Out of Stock) |
 
@@ -52,10 +51,12 @@ Create a `.env.local` file:
 ```env
 NEXT_PUBLIC_SHEET_URL=https://docs.google.com/spreadsheets/d/e/2PACX-YOUR-ID/pub?output=csv
 NEXT_PUBLIC_WHATSAPP_NUMBER=919876543210
+WHOLESALE_SHEET_URL=https://docs.google.com/spreadsheets/d/e/PRIVATE-CSV-ID/pub?output=csv
 ```
 
 > **Note:** The WhatsApp number should be in international format without the `+` sign.
 > Example: India number 98765 43210 → `919876543210`
+> Wholesale prices must be published as a separate CSV with `id` and `wholesale_price` columns. Configure it only as the server-side `WHOLESALE_SHEET_URL`; a `wholesale_price` column in the public product sheet is ignored.
 
 ## Quick Start
 

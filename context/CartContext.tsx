@@ -8,6 +8,7 @@ import React, {
   useEffect,
   useRef,
 } from "react";
+import { supabase } from "@/lib/supabase";
 
 export interface Product {
   id: string;
@@ -16,7 +17,6 @@ export interface Product {
   category: string;
   mrp: number;
   retail_price: number;
-  wholesale_price: number;
   images: string[];
   stock: number;
   originalRowIndex: number;
@@ -25,7 +25,19 @@ export interface Product {
 export interface CartItem {
   product: Product;
   quantity: number;
-  priceType: "mrp" | "retail" | "wholesale";
+  priceType: "retail";
+}
+
+export interface WholesaleMembership {
+  eligible: boolean;
+  status: "requested" | "active" | "revoked" | null;
+  validUntil: string | null;
+  daysLeft: number | null;
+  rules: {
+    minOrderValue: number;
+    membershipFee: number;
+    membershipMonths: number;
+  };
 }
 
 interface SavedCartItem {
@@ -35,13 +47,21 @@ interface SavedCartItem {
 
 interface CartContextType {
   items: CartItem[];
-  addToCart: (product: Product, quantity: number, priceType: "mrp" | "retail" | "wholesale") => void;
+  addToCart: (product: Product, quantity: number) => void;
   removeFromCart: (productName: string) => void;
   updateQuantity: (productName: string, quantity: number) => void;
   clearCart: () => void;
   reconcileProducts: (products: Product[]) => void;
   cartNotice: string | null;
   dismissCartNotice: () => void;
+  wholesaleMembership: WholesaleMembership | null;
+  wholesaleStatusLoaded: boolean;
+  wholesaleMode: boolean;
+  wholesalePrices: Readonly<Record<string, number>>;
+  wholesaleModeLoading: boolean;
+  wholesaleModeError: string | null;
+  enableWholesaleMode: () => Promise<boolean>;
+  disableWholesaleMode: () => void;
   totalItems: number;
   totalAmount: number;
   isCartOpen: boolean;
@@ -50,10 +70,40 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
-const MOQ_WHOLESALE = 10;
 const CART_STORAGE_KEY = "nh-cart-v1";
 const CART_UPDATE_NOTICE =
   "Some items in your cart were updated because prices or stock changed.";
+const PRICE_MODE_STORAGE_KEY = "nh-price-mode";
+
+export function getDisplayedProductPrice(
+  product: Product,
+  wholesaleMode: boolean,
+  wholesalePrices: Readonly<Record<string, number>>
+): number {
+  return wholesaleMode
+    ? wholesalePrices[product.id] ?? product.retail_price
+    : product.retail_price;
+}
+
+function isWholesaleMembership(value: unknown): value is WholesaleMembership {
+  if (typeof value !== "object" || value === null) return false;
+  const membership = value as Partial<WholesaleMembership>;
+  const rules = membership.rules;
+  return (
+    typeof membership.eligible === "boolean" &&
+    (membership.status === null ||
+      membership.status === "requested" ||
+      membership.status === "active" ||
+      membership.status === "revoked") &&
+    (membership.validUntil === null || typeof membership.validUntil === "string") &&
+    (membership.daysLeft === null || typeof membership.daysLeft === "number") &&
+    typeof rules === "object" &&
+    rules !== null &&
+    typeof rules.minOrderValue === "number" &&
+    typeof rules.membershipFee === "number" &&
+    typeof rules.membershipMonths === "number"
+  );
+}
 
 export function getAvailableStock(stock: unknown): number {
   const parsedStock =
@@ -79,9 +129,206 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [isHydrated, setIsHydrated] = useState(false);
   const [productsReconciled, setProductsReconciled] = useState(false);
   const [cartNotice, setCartNotice] = useState<string | null>(null);
+  const [authUserId, setAuthUserId] = useState<string | null | undefined>(
+    undefined
+  );
+  const [wholesaleMembership, setWholesaleMembership] =
+    useState<WholesaleMembership | null>(null);
+  const [wholesaleStatusLoaded, setWholesaleStatusLoaded] = useState(false);
+  const [wholesaleMode, setWholesaleMode] = useState(false);
+  const [wholesalePrices, setWholesalePrices] = useState<
+    Readonly<Record<string, number>>
+  >({});
+  const [wholesaleModeLoading, setWholesaleModeLoading] = useState(false);
+  const [wholesaleModeError, setWholesaleModeError] = useState<string | null>(
+    null
+  );
   const savedItemsRef = useRef<SavedCartItem[]>([]);
   const productsRef = useRef<Product[] | null>(null);
   const isHydratedRef = useRef(false);
+  const currentUserIdRef = useRef<string | null>(null);
+  const statusRequestRef = useRef(0);
+  const pricesUserIdRef = useRef<string | null>(null);
+  const pricesLoadedRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    const updateUserId = (userId: string | null) => {
+      if (currentUserIdRef.current !== userId) {
+        setWholesaleMode(false);
+        setWholesaleMembership(null);
+        setWholesaleStatusLoaded(userId === null);
+        setWholesalePrices({});
+        setWholesaleModeError(null);
+        pricesLoadedRef.current = false;
+        pricesUserIdRef.current = null;
+      }
+      currentUserIdRef.current = userId;
+      setAuthUserId(userId);
+    };
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const userId = session?.user.id ?? null;
+      updateUserId(userId);
+    });
+
+    void supabase.auth
+      .getUser()
+      .then(({ data, error }) => {
+        if (!active) return;
+        const userId = error ? null : data.user?.id ?? null;
+        updateUserId(userId);
+      })
+      .catch(() => {
+        if (!active) return;
+        updateUserId(null);
+      });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const loadWholesalePricesForUser = useCallback(
+    async (userId: string): Promise<boolean> => {
+      if (pricesLoadedRef.current && pricesUserIdRef.current === userId) {
+        return true;
+      }
+
+      setWholesaleModeError(null);
+      setWholesaleModeLoading(true);
+      try {
+        const response = await fetch("/api/wholesale/prices", {
+          cache: "no-store",
+        });
+        const result: unknown = await response.json();
+        if (!response.ok || typeof result !== "object" || result === null) {
+          throw new Error("Unable to load wholesale prices.");
+        }
+
+        const prices = (result as { prices?: unknown }).prices;
+        if (
+          typeof prices !== "object" ||
+          prices === null ||
+          Array.isArray(prices)
+        ) {
+          throw new Error("Wholesale prices response is invalid.");
+        }
+        const safePrices: Record<string, number> = {};
+        for (const [id, price] of Object.entries(prices)) {
+          if (typeof price === "number" && Number.isFinite(price) && price > 0) {
+            safePrices[id] = price;
+          }
+        }
+        if (currentUserIdRef.current !== userId) return false;
+        setWholesalePrices(safePrices);
+        pricesUserIdRef.current = userId;
+        pricesLoadedRef.current = true;
+        return true;
+      } catch {
+        setWholesaleModeError(
+          "Wholesale prices couldn't be loaded. Please try again."
+        );
+        return false;
+      } finally {
+        setWholesaleModeLoading(false);
+      }
+    },
+    []
+  );
+
+  const enableWholesaleMode = useCallback(async (): Promise<boolean> => {
+    if (!wholesaleMembership?.eligible || !authUserId) return false;
+
+    setWholesaleModeError(null);
+    setWholesaleModeLoading(true);
+    try {
+      const pricesLoaded = await loadWholesalePricesForUser(authUserId);
+      if (!pricesLoaded) return false;
+      if (currentUserIdRef.current !== authUserId) return false;
+      setWholesaleMode(true);
+      try {
+        window.localStorage.setItem(PRICE_MODE_STORAGE_KEY, "wholesale");
+      } catch {
+        // Keep the selected mode for this session if storage is unavailable.
+      }
+      return true;
+    } catch {
+      setWholesaleModeError("Wholesale prices couldn't be loaded. Please try again.");
+      return false;
+    } finally {
+      setWholesaleModeLoading(false);
+    }
+  }, [authUserId, loadWholesalePricesForUser, wholesaleMembership]);
+
+  const disableWholesaleMode = useCallback(() => {
+    setWholesaleMode(false);
+    setWholesaleModeError(null);
+    try {
+      window.localStorage.setItem(PRICE_MODE_STORAGE_KEY, "retail");
+    } catch {
+      // The retail selection still applies for this session.
+    }
+  }, []);
+
+  useEffect(() => {
+    const requestId = ++statusRequestRef.current;
+    setWholesaleMode(false);
+    setWholesaleModeError(null);
+    setWholesaleMembership(null);
+    setWholesaleStatusLoaded(!authUserId);
+    setWholesalePrices({});
+    pricesLoadedRef.current = false;
+    pricesUserIdRef.current = null;
+
+    if (!authUserId) {
+      return;
+    }
+
+    void (async () => {
+      try {
+        const response = await fetch("/api/wholesale/status", {
+          cache: "no-store",
+        });
+        const result: unknown = await response.json();
+        if (!response.ok || !isWholesaleMembership(result)) {
+          throw new Error("Unable to load wholesale membership.");
+        }
+        if (
+          statusRequestRef.current !== requestId ||
+          currentUserIdRef.current !== authUserId
+        ) {
+          return;
+        }
+
+        setWholesaleMembership(result);
+        setWholesaleStatusLoaded(true);
+        if (result.eligible) {
+          let savedMode = "";
+          try {
+            savedMode = window.localStorage.getItem(PRICE_MODE_STORAGE_KEY) ?? "";
+          } catch {
+            savedMode = "";
+          }
+          if (savedMode === "wholesale") {
+            if (await loadWholesalePricesForUser(authUserId)) {
+              if (currentUserIdRef.current === authUserId) {
+                setWholesaleMode(true);
+              }
+            }
+          }
+        }
+      } catch {
+        if (statusRequestRef.current === requestId) {
+          setWholesaleMembership(null);
+          setWholesaleStatusLoaded(true);
+        }
+      }
+    })();
+  }, [authUserId, loadWholesalePricesForUser]);
 
   const reconcileSavedItems = useCallback((products: Product[]) => {
     const productsByName = new Map(
@@ -189,12 +436,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, isHydrated, productsReconciled]);
 
   const addToCart = useCallback(
-    (product: Product, quantity: number, priceType: "mrp" | "retail" | "wholesale") => {
+    (product: Product, quantity: number) => {
       const availableStock = getAvailableStock(product.stock);
       if (availableStock === 0) return;
-
-      const requestedQuantity =
-        priceType === "wholesale" ? Math.max(quantity, MOQ_WHOLESALE) : quantity;
 
       setItems((prev) => {
         const existing = prev.find((item) => item.product.name === product.name);
@@ -204,8 +448,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               ? {
                   ...item,
                   product,
-                  quantity: clampQuantity(item.quantity + requestedQuantity, availableStock),
-                  priceType,
+                  quantity: clampQuantity(item.quantity + quantity, availableStock),
                 }
               : item
           );
@@ -214,8 +457,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           {
             product,
-            quantity: clampQuantity(requestedQuantity, availableStock),
-            priceType,
+            quantity: clampQuantity(quantity, availableStock),
+            priceType: "retail",
           },
         ];
       });
@@ -256,15 +499,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
-  const totalAmount = items.reduce((sum, item) => {
-    const price =
-      item.priceType === "wholesale"
-        ? item.product.wholesale_price
-        : item.priceType === "retail"
-        ? item.product.retail_price
-        : item.product.mrp;
-    return sum + price * item.quantity;
-  }, 0);
+  const totalAmount = items.reduce(
+    (sum, item) =>
+      sum +
+      getDisplayedProductPrice(
+        item.product,
+        wholesaleMode,
+        wholesalePrices
+      ) *
+        item.quantity,
+    0
+  );
 
   return (
     <CartContext.Provider
@@ -277,6 +522,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         reconcileProducts,
         cartNotice,
         dismissCartNotice,
+        wholesaleMembership,
+        wholesaleStatusLoaded,
+        wholesaleMode,
+        wholesalePrices,
+        wholesaleModeLoading,
+        wholesaleModeError,
+        enableWholesaleMode,
+        disableWholesaleMode,
         totalItems,
         totalAmount,
         isCartOpen,

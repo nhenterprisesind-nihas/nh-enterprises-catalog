@@ -68,7 +68,9 @@ export async function PATCH(request: NextRequest) {
         updated_at: new Date().toISOString(),
       })
       .eq("order_no", orderNo)
-      .select()
+      .select(
+        "order_no,customer_name,phone,address,pincode,subtotal,shipping,grand_total,status,created_at,confirmation_opened_at,user_id,customer_update,courier,tracking_number,price_type"
+      )
       .single();
 
     if (error) {

@@ -6,9 +6,18 @@ import { useRouter } from "next/navigation";
 import { BUSINESS_PROFILE } from "@/lib/businessProfile";
 import { supabase } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
+import { useCart } from "@/context/CartContext";
 
 export default function SiteHeader({ home = false }: { home?: boolean }) {
   const router = useRouter();
+  const {
+    wholesaleMembership,
+    wholesaleMode,
+    wholesaleModeLoading,
+    wholesaleModeError,
+    enableWholesaleMode,
+    disableWholesaleMode,
+  } = useCart();
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -104,7 +113,35 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
               </p>
             </div>
           </Link>
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {wholesaleMembership?.eligible ? (
+              <button
+                type="button"
+                aria-pressed={wholesaleMode}
+                disabled={wholesaleModeLoading}
+                onClick={() => {
+                  if (wholesaleMode) {
+                    disableWholesaleMode();
+                  } else {
+                    void enableWholesaleMode();
+                  }
+                }}
+                className="rounded-lg px-2 py-2 text-xs font-semibold text-brand-soft hover:bg-white/10 disabled:cursor-wait disabled:opacity-60 sm:px-3 sm:text-sm"
+              >
+                {wholesaleModeLoading
+                  ? "Loading prices..."
+                  : wholesaleMode
+                    ? "Wholesale prices on"
+                    : "Wholesale prices"}
+              </button>
+            ) : (
+              <Link
+                href="/wholesale"
+                className="rounded-lg px-2 py-2 text-xs font-semibold text-brand-soft hover:bg-white/10 sm:px-3 sm:text-sm"
+              >
+                Wholesale prices
+              </Link>
+            )}
             {authReady && user ? (
               <details className="relative">
                 <summary
@@ -156,6 +193,33 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
           </div>
         </div>
       </div>
+      {wholesaleMode && wholesaleMembership?.eligible && (
+        <div className="border-t border-white/10 bg-brand px-4 py-2 text-brand-soft">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <p>
+              Wholesale prices on. Minimum order ₹
+              {wholesaleMembership.rules.minOrderValue.toLocaleString("en-IN")}
+              . Member until{" "}
+              {new Date(
+                `${wholesaleMembership.validUntil}T00:00:00`
+              ).toLocaleDateString("en-IN")}
+              .
+            </p>
+            <button
+              type="button"
+              onClick={disableWholesaleMode}
+              className="font-semibold underline underline-offset-2 hover:text-white"
+            >
+              Switch to retail
+            </button>
+          </div>
+        </div>
+      )}
+      {wholesaleModeError && wholesaleMembership?.eligible && (
+        <p className="bg-red-50 px-4 py-2 text-center text-xs text-red-700" role="alert">
+          {wholesaleModeError}
+        </p>
+      )}
     </header>
   );
 }

@@ -14,7 +14,6 @@ import type { DealSlide } from "@/lib/dealBanners";
 import { FESTIVALS } from "@/lib/festivalThemes";
 import { getProductUrl } from "@/lib/share";
 import { trackEvent } from "@/lib/trackEvent";
-import { getWhatsAppUrl } from "@/lib/whatsapp";
 
 const MAX_DEAL_SLIDES = 6;
 
@@ -251,7 +250,6 @@ export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
     return null;
   }
 
-  const whatsappUrl = getWhatsAppUrl("Hi, I'd like wholesale prices");
   const contentClassName =
     "relative z-10 mx-auto flex h-full w-full min-w-0 max-w-4xl items-center justify-center gap-5 px-4 sm:px-8 md:px-12";
 
@@ -451,15 +449,13 @@ export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
                 <span className="text-base font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.45)] sm:text-lg md:text-xl">
                   Buying in bulk? Wholesale prices available
                 </span>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href="/wholesale"
                   onClick={() => trackEvent("banner-click")}
                   className="shrink-0 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold"
                 >
-                  Chat on WhatsApp
-                </a>
+                  Learn more
+                </Link>
               </span>
             );
           }

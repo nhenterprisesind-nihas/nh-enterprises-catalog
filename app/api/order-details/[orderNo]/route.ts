@@ -20,7 +20,9 @@ export async function GET(
     // Get Order Header
     const { data: fetchedOrder, error: orderError } = await supabaseAdmin
       .from("orders")
-      .select("*")
+      .select(
+        "order_no,customer_name,phone,address,pincode,subtotal,shipping,grand_total,status,created_at,confirmation_opened_at,user_id,customer_update,courier,tracking_number,price_type"
+      )
       .eq("order_no", orderNo)
       .single();
 
@@ -38,7 +40,7 @@ export async function GET(
     // Get Order Items
     const { data: items, error: itemsError } = await supabaseAdmin
       .from("order_items")
-      .select("*")
+      .select("product_name,quantity,price,amount")
       .eq("order_no", orderNo)
       .order("id", { ascending: true });
 
