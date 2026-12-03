@@ -146,8 +146,20 @@ export async function POST(request: Request) {
     const productsByName = new Map(
       products.map((product) => [product.name.trim().toLowerCase(), product])
     );
-    const wholesalePrices =
-      priceMode === "wholesale" ? await getWholesalePrices() : {};
+    let wholesalePrices: Record<string, number> = {};
+    if (priceMode === "wholesale") {
+      const wholesaleResult = await getWholesalePrices();
+      if (!wholesaleResult.ok) {
+        return NextResponse.json(
+          {
+            error:
+              "Wholesale prices are temporarily unavailable. Please try again or switch to retail.",
+          },
+          { status: 503, headers: NO_STORE_HEADERS }
+        );
+      }
+      wholesalePrices = wholesaleResult.prices;
+    }
 
     const orderItems: {
       order_no: string;

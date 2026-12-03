@@ -18,9 +18,16 @@ export async function GET() {
       );
     }
 
-    const prices = await getWholesalePrices();
+    const result = await getWholesalePrices();
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: "Wholesale prices are temporarily unavailable. Please try again later." },
+        { status: 503, headers: NO_STORE_HEADERS }
+      );
+    }
+
     return NextResponse.json(
-      { prices, minOrderValue: WHOLESALE_RULES.minOrderValue },
+      { prices: result.prices, minOrderValue: WHOLESALE_RULES.minOrderValue },
       { headers: NO_STORE_HEADERS }
     );
   } catch {

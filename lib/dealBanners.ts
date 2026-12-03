@@ -2,7 +2,6 @@ import "server-only";
 
 import type { Product } from "@/context/CartContext";
 import { getProducts } from "@/lib/products";
-import { getWholesalePrices } from "@/lib/wholesale-prices";
 
 const CONFIG = {
   minPct: 10,
@@ -269,14 +268,12 @@ export async function getDealSlides(): Promise<DealSlide[]> {
   const products = await getProducts();
   const today = getToday();
   const qualifyingProducts = getDiscountedProducts(products);
-  const wholesalePrices = process.env.WHOLESALE_SHEET_URL?.trim()
-    ? await getWholesalePrices()
-    : {};
-  const hasWholesaleProduct = Object.keys(wholesalePrices).length > 0;
+  const hasWholesaleSheet =
+    process.env.WHOLESALE_SHEET_URL?.trim().startsWith("https://") ?? false;
 
   if (qualifyingProducts.length === 0) {
     return addBackgrounds(
-      hasWholesaleProduct ? [{ type: "wholesale" }] : [],
+      hasWholesaleSheet ? [{ type: "wholesale" }] : [],
       products,
       today
     );
@@ -347,7 +344,7 @@ export async function getDealSlides(): Promise<DealSlide[]> {
     });
   }
 
-  if (hasWholesaleProduct) {
+  if (hasWholesaleSheet) {
     slides.push({ type: "wholesale" });
   }
 
