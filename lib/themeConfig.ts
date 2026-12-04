@@ -110,6 +110,24 @@ function normalizeSettings(value: unknown): Omit<ThemeConfig, "schedule"> {
   };
 }
 
+export function createThemeConfigFromValues(
+  settingsValue: unknown,
+  scheduleValues: readonly unknown[]
+): ThemeConfig {
+  if (!isRecord(settingsValue)) {
+    return FALLBACK_CONFIG;
+  }
+
+  const schedule = scheduleValues
+    .map((row) => normalizeScheduleRow(row))
+    .filter((row): row is ThemeScheduleRow => row !== null);
+
+  return {
+    ...normalizeSettings(settingsValue),
+    schedule,
+  };
+}
+
 const getCachedThemeConfig = unstable_cache(
   async (): Promise<ThemeConfig> => {
     try {
@@ -137,14 +155,10 @@ const getCachedThemeConfig = unstable_cache(
         return FALLBACK_CONFIG;
       }
 
-      const rows = (scheduleResult.data ?? [])
-        .map((row) => normalizeScheduleRow(row))
-        .filter((row): row is ThemeScheduleRow => row !== null);
-
-      return {
-        ...normalizeSettings(settingsResult.data.value),
-        schedule: rows,
-      };
+      return createThemeConfigFromValues(
+        settingsResult.data.value,
+        scheduleResult.data ?? []
+      );
     } catch (error) {
       console.error("Could not load the site theme configuration", error);
       return FALLBACK_CONFIG;

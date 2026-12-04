@@ -32,6 +32,7 @@ export default async function AdminLayout({
   const isTestimonials = pathname.startsWith("/admin/testimonials");
   const isReports = pathname.startsWith("/admin/reports");
   const isWholesale = pathname.startsWith("/admin/wholesale");
+  const isAppearance = pathname.startsWith("/admin/appearance");
   const isInvoice = pathname.includes("/invoice");
 
   if (isInvoice) {
@@ -111,6 +112,17 @@ export default async function AdminLayout({
             }`}
           >
             📈 Reports
+          </Link>
+
+          <Link
+            href="/admin/appearance"
+            className={`block rounded-lg px-4 py-3 transition ${
+              isAppearance
+                ? "bg-brand text-on-brand"
+                : "hover:bg-slate-800"
+            }`}
+          >
+            🎨 Appearance
           </Link>
         </nav>
 

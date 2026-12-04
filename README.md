@@ -94,15 +94,18 @@ grants them to `service_role`.
 
 The app will automatically redeploy when you push changes.
 
-## Festival Themes
+## Appearance and Festival Themes
 
-The site selects a festival theme using the date in the Asia/Kolkata time zone.
-Preview a theme for the current browser session with a URL such as
-`/?theme=pongal`; supported names are `base`, `deepavali`, `navaratri`,
-`pongal`, `holi`, `christmas`, `tricolour`, and `eid`. The optional
-`NEXT_PUBLIC_FORCE_THEME` environment variable overrides the schedule and URL
-preview. Deepavali, Navaratri, Holi, and Eid date ranges are intentionally empty
-in `lib/festivalThemes.ts` until their dates are added each year.
+Administrators can manage the site's year-round appearance, automatic or manual
+theme, greeting bar, and custom festival dates at `/admin/appearance`. Theme
+settings are stored in Supabase. Automatic themes use the Asia/Kolkata date,
+custom schedule entries, and built-in annual dates for Pongal, Republic Day,
+Independence Day, Christmas, and New Year. Add moon-calendar dates such as
+Deepavali, Navaratri, Holi, and Eid to the custom schedule each year.
+
+Preview any theme in the current browser session with `/?theme=<id>`. Supported
+IDs are `base`, `peacock`, `royal`, `emerald`, `deepavali`, `navaratri`,
+`pongal`, `holi`, `christmas`, `newyear`, `tricolour`, and `eid`.
 
 ## How It Works
 
