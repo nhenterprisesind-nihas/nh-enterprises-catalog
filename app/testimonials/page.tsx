@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Footer from "@/components/Footer";
-import FestivalBanner from "@/components/FestivalBanner";
+import { ThemeGreeting } from "@/components/ThemeDecorations";
 import TestimonialsList from "@/components/TestimonialsList";
 import { SITE_NAME } from "@/lib/site";
 
@@ -47,7 +47,7 @@ export default function TestimonialsPage() {
         </div>
       </header>
 
-      <FestivalBanner />
+      <ThemeGreeting />
       <main className="mx-auto max-w-5xl px-4 py-12 sm:py-16">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-dark">

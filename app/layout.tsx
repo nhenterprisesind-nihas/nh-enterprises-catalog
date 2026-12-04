@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { CartProvider } from "@/context/CartContext";
 import { WhatsAppProductProvider } from "@/context/WhatsAppProductContext";
-import { createThemeBootstrapScript } from "@/lib/festivalThemes";
+import { getThemeConfig } from "@/lib/themeConfig";
+import { createThemeDecisionScript } from "@/lib/themeDecision";
 import { SITE_NAME } from "@/lib/site";
 import BannerBar from "@/components/BannerBar";
+import ThemeStyles from "@/components/ThemeStyles";
+import { ThemeRibbon } from "@/components/ThemeDecorations";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import { SITE_URL } from "@/lib/businessProfile";
 import "./globals.css";
@@ -48,19 +51,19 @@ export const metadata: Metadata = {
   },
 };
 
-const themeBootstrapScript = createThemeBootstrapScript(
-  process.env.NEXT_PUBLIC_FORCE_THEME
-);
-
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const themeConfig = await getThemeConfig();
+  const themeDecisionScript = createThemeDecisionScript(themeConfig);
+
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootstrapScript }} />
+        <ThemeStyles baseTheme={themeConfig.base_theme} />
+        <script dangerouslySetInnerHTML={{ __html: themeDecisionScript }} />
         <link
           href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
@@ -69,6 +72,7 @@ export default function RootLayout({
       <body className="min-h-screen font-sans antialiased bg-surface text-ink">
         <WhatsAppProductProvider>
           <CartProvider>
+            <ThemeRibbon />
             <BannerBar />
             {children}
             <WhatsAppButton />

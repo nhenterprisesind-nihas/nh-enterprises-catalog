@@ -36,14 +36,14 @@ export default async function AdminLayout({
 
   if (isInvoice) {
     return (
-      <main className="min-h-screen bg-white p-8">
+      <main className="admin-theme min-h-screen bg-white p-8">
         {children}
       </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row">
+    <div className="admin-theme min-h-screen bg-slate-100 flex flex-col md:flex-row">
       {/* Sidebar */}
       <aside className="w-full bg-slate-900 text-white flex flex-col md:w-64 md:shrink-0">
         <div className="p-6 border-b border-slate-700">

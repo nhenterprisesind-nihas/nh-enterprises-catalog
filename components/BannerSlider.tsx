@@ -5,24 +5,15 @@ import { usePathname } from "next/navigation";
 import {
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import type { DealSlide } from "@/lib/dealBanners";
-import { FESTIVALS } from "@/lib/festivalThemes";
 import { getProductUrl } from "@/lib/share";
 import { trackEvent } from "@/lib/trackEvent";
 
 const MAX_DEAL_SLIDES = 6;
-
-type FestivalSlide = {
-  type: "festival";
-  greeting: string;
-};
-
-type CarouselSlide = DealSlide | FestivalSlide;
 
 function getProductHref(id: string): string {
   const productUrl = new URL(getProductUrl(id));
@@ -49,8 +40,8 @@ function getImageUrl(images: string[]): string | undefined {
   });
 }
 
-function getSlideKey(slide: CarouselSlide): string {
-  if (slide.type === "festival" || slide.type === "collage" || slide.type === "wholesale") {
+function getSlideKey(slide: DealSlide): string {
+  if (slide.type === "collage" || slide.type === "wholesale") {
     return slide.type;
   }
   if (slide.type === "hero" || slide.type === "savings") {
@@ -133,7 +124,6 @@ function formatPrice(value: number): string {
 export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
   const pathname = usePathname();
   const trackRef = useRef<HTMLDivElement>(null);
-  const [festivalGreeting, setFestivalGreeting] = useState("");
   const [activeSlide, setActiveSlide] = useState(0);
   const [failedBackgrounds, setFailedBackgrounds] = useState<Set<number>>(
     () => new Set()
@@ -144,14 +134,7 @@ export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
   const [isVisible, setIsVisible] = useState(true);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
-  const carouselSlides = useMemo<CarouselSlide[]>(() => {
-    const dealSlides = slides.slice(0, MAX_DEAL_SLIDES);
-    if (!festivalGreeting) return dealSlides;
-    return [
-      { type: "festival", greeting: festivalGreeting },
-      ...dealSlides,
-    ];
-  }, [festivalGreeting, slides]);
+  const carouselSlides = slides.slice(0, MAX_DEAL_SLIDES);
 
   const scrollToSlide = useCallback((index: number, smooth = true) => {
     const track = trackRef.current;
@@ -167,18 +150,6 @@ export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
       behavior: smooth && !prefersReducedMotion ? "smooth" : "auto",
     });
   }, [prefersReducedMotion]);
-
-  useEffect(() => {
-    const theme = document.documentElement.dataset.theme;
-    if (!theme || theme === "base") return;
-
-    const festival = FESTIVALS.find((item) => item.theme === theme);
-    if (!festival) return;
-
-    setFestivalGreeting(
-      document.documentElement.dataset.greeting || festival.greeting
-    );
-  }, []);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -280,25 +251,16 @@ export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
       >
         {carouselSlides.map((slide, index) => {
           const slideLabel = `${index + 1} of ${carouselSlides.length}`;
-          const isFestival = slide.type === "festival";
           const isDark = index % 2 === 0;
-          const baseColor = isFestival
-            ? "bg-accent text-on-accent"
-            : isDark
-              ? "bg-brand-dark text-white"
-              : "bg-brand text-on-brand";
-          const opaqueTintClassName = isFestival
-            ? "bg-accent"
-            : isDark
-              ? "bg-brand-dark"
-              : "bg-brand";
-          const tintClassName = isFestival
-            ? "bg-accent"
-            : isDark
-              ? "bg-brand-dark/75"
-              : "bg-brand/90";
+          const baseColor = isDark
+            ? "bg-brand-dark text-white"
+            : "bg-brand text-on-brand";
+          const opaqueTintClassName = isDark ? "bg-brand-dark" : "bg-brand";
+          const tintClassName = isDark
+            ? "bg-brand-dark/75"
+            : "bg-brand/90";
           const imageUrl =
-            slide.type !== "festival" && !failedBackgrounds.has(index)
+            !failedBackgrounds.has(index)
               ? getImageUrl(slide.bg ? [slide.bg.url] : [])
               : undefined;
           const handleBackgroundError = () => {
@@ -310,13 +272,7 @@ export default function BannerSlider({ slides }: { slides: DealSlide[] }) {
           };
 
           let content: ReactNode;
-          if (slide.type === "festival") {
-            content = (
-              <p className="max-w-full text-center text-base font-semibold [text-shadow:0_1px_3px_rgba(0,0,0,0.45)] sm:text-lg md:text-xl">
-                {slide.greeting}
-              </p>
-            );
-          } else if (slide.type === "hero") {
+          if (slide.type === "hero") {
             content = (
               <Link
                 href={getProductHref(slide.product.id)}

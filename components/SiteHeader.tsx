@@ -7,6 +7,7 @@ import { BUSINESS_PROFILE } from "@/lib/businessProfile";
 import { supabase } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 import { useCart } from "@/context/CartContext";
+import { ThemeGreeting } from "@/components/ThemeDecorations";
 
 export default function SiteHeader({ home = false }: { home?: boolean }) {
   const router = useRouter();
@@ -87,6 +88,7 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
   );
 
   return (
+    <>
     <header className="sticky top-0 z-30 border-b border-gray-200 bg-brand-dark shadow-sm">
       <div className="mx-auto max-w-7xl px-4 py-4">
         <div className="flex items-center gap-3">
@@ -221,5 +223,7 @@ export default function SiteHeader({ home = false }: { home?: boolean }) {
         </p>
       )}
     </header>
+    <ThemeGreeting />
+    </>
   );
 }
