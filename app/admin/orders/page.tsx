@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ORDER_STATUS, type OrderStatus } from "@/lib/order-status";
+import { encodeOrderNumberPathSegment } from "@/lib/order-number-url";
 
 interface Order {
   order_no: string;
@@ -169,7 +170,9 @@ export default function OrdersPage() {
                   <td className="px-5 py-4 font-medium">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        href={`/admin/orders/${order.order_no}`}
+                        href={`/admin/orders/${encodeOrderNumberPathSegment(
+                          order.order_no
+                        )}`}
                         className="text-blue-600 hover:underline"
                       >
                         {order.order_no}

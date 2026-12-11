@@ -11,6 +11,7 @@ import {
   buildStatusMessage,
 } from "@/lib/orderMessages";
 import { normalizeIndianMobileNumber } from "@/lib/indian-mobile";
+import { encodeOrderNumberPathSegment } from "@/lib/order-number-url";
 
 type DispatchDialog = "courier" | "local" | null;
 type ExpectedDayChoice = "" | "Today" | "Tomorrow" | "date";
@@ -67,6 +68,8 @@ export default function OrderDetailsPage({
   const [order, setOrder] = useState<Order | null>(null);
   const [items, setItems] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [orderNotFound, setOrderNotFound] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [downloadOpen, setDownloadOpen] = useState(false);
@@ -93,23 +96,31 @@ export default function OrderDetailsPage({
   async function loadOrder() {
     try {
       const response = await fetch(
-        `/api/order-details/${orderNo}`,
+        `/api/order-details/${encodeOrderNumberPathSegment(orderNo)}`,
         {
           cache: "no-store",
         }
       );
-
-      if (!response.ok) {
-        throw new Error("Unable to load order.");
-      }
-
       const data = await response.json();
+
+      if (response.status === 404) {
+        setOrderNotFound(true);
+        return;
+      }
+      if (!response.ok) {
+        throw new Error(
+          data.error || `Unable to load order (${response.status}).`
+        );
+      }
 
       setOrder(data.order);
       setItems(data.items);
       setCustomerUpdate(data.order.customer_update ?? "");
     } catch (error) {
-      console.error(error);
+      console.error("Failed to load order details.", error);
+      setLoadError(
+        error instanceof Error ? error.message : "Unable to load order details."
+      );
     } finally {
       setLoading(false);
     }
@@ -294,8 +305,24 @@ export default function OrderDetailsPage({
     return <div className="text-xl">Loading...</div>;
   }
 
-  if (!order) {
+  if (loadError) {
+    return (
+      <div className="text-xl" role="alert">
+        Unable to load order: {loadError}
+      </div>
+    );
+  }
+
+  if (orderNotFound) {
     return <div className="text-xl">Order not found.</div>;
+  }
+
+  if (!order) {
+    return (
+      <div className="text-xl" role="alert">
+        Unable to load order details.
+      </div>
+    );
   }
 
   const customerPhone = normalizeIndianMobileNumber(order.phone);

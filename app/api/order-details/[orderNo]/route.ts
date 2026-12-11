@@ -24,13 +24,17 @@ export async function GET(
         "order_no,customer_name,phone,address,pincode,subtotal,shipping,grand_total,status,created_at,confirmation_opened_at,user_id,customer_update,courier,tracking_number,price_type"
       )
       .eq("order_no", orderNo)
-      .single();
+      .maybeSingle();
 
-    if (orderError || !fetchedOrder) {
+    if (orderError) {
+      console.error("Could not retrieve admin order details.", orderError);
       return NextResponse.json(
-        { error: orderError?.message ?? "Order not found." },
-        { status: orderError ? 500 : 404 }
+        { error: orderError.message },
+        { status: 500 }
       );
+    }
+    if (!fetchedOrder) {
+      return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
     const order = {
       ...fetchedOrder,
@@ -45,14 +49,13 @@ export async function GET(
       .order("id", { ascending: true });
 
     if (itemsError) {
+      console.error("Could not retrieve admin order items.", itemsError);
       return NextResponse.json(
         { error: itemsError.message },
         { status: 500 }
       );
     }
 
-  console.log("ORDER DETAILS:", orderNo, order?.status);
-  
     return NextResponse.json(
   {
     order,

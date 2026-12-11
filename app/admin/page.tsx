@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { encodeOrderNumberPathSegment } from "@/lib/order-number-url";
 
 type Order = {
   order_no: string;
@@ -165,7 +166,15 @@ export default function AdminHomePage() {
                 <td className="p-2">{o.status}</td>
                 <td className="p-2 text-right">₹{o.grand_total.toLocaleString()}</td>
                 <td className="p-2">{new Date(o.created_at).toLocaleDateString()}</td>
-                <td className="p-2 text-center"><Link href={`/admin/orders/${o.order_no}`}>View</Link></td>
+                <td className="p-2 text-center">
+                  <Link
+                    href={`/admin/orders/${encodeOrderNumberPathSegment(
+                      o.order_no
+                    )}`}
+                  >
+                    View
+                  </Link>
+                </td>
               </tr>
             ))}
             </tbody>

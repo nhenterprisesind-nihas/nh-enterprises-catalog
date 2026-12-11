@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import SiteHeader from "@/components/SiteHeader";
+import { encodeOrderNumberPathSegment } from "@/lib/order-number-url";
 
 type Order = {
   order_no: string;
@@ -142,7 +143,9 @@ export default function AccountOrdersPage() {
               {result?.orders.map((order) => (
                 <Link
                   key={order.order_no}
-                  href={`/account/orders/${encodeURIComponent(order.order_no)}`}
+                  href={`/account/orders/${encodeOrderNumberPathSegment(
+                    order.order_no
+                  )}`}
                   className="block rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-brand/50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-3">

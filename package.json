@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/order-messages.test.mjs tests/order-tracking.test.ts",
+    "test": "tsx --test tests/order-messages.test.mjs tests/order-tracking.test.ts tests/order-number-url.test.ts",
     "lint": "eslint ."
   },
   "dependencies": {

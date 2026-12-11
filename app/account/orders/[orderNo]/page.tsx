@@ -5,6 +5,7 @@ import { use } from "react";
 import { useEffect, useState } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import { BUSINESS_PROFILE } from "@/lib/businessProfile";
+import { encodeOrderNumberPathSegment } from "@/lib/order-number-url";
 
 type OrderStatus =
   | "Placed"
@@ -95,9 +96,12 @@ export default function AccountOrderDetailsPage({
     setLoading(true);
     setError("");
 
-    fetch(`/api/account/orders/${encodeURIComponent(orderNo)}`, {
-      cache: "no-store",
-    })
+    fetch(
+      `/api/account/orders/${encodeOrderNumberPathSegment(orderNo)}`,
+      {
+        cache: "no-store",
+      }
+    )
       .then(async (response) => {
         const data = await response.json();
         if (!response.ok) {
