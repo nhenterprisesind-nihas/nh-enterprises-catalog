@@ -20,8 +20,9 @@
 # debug
 npm-debug.log*
 
-# local env files
-.env*.local
+# environment files; keep the example template tracked
+.env*
+!.env.example
 
 # vercel
 .vercel

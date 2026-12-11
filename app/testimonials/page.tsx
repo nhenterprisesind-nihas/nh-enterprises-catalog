@@ -18,18 +18,6 @@ export const metadata: Metadata = {
   },
 };
 
-function StarIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="h-5 w-5 fill-amber-400 text-amber-400"
-      viewBox="0 0 24 24"
-    >
-      <path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.53l-5.88 3.08 1.12-6.55-4.76-4.64 6.58-.96L12 2.5Z" />
-    </svg>
-  );
-}
-
 export default function TestimonialsPage() {
   return (
     <div className="min-h-screen bg-surface">
