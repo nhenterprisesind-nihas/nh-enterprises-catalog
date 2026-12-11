@@ -1,7 +1,6 @@
 import "server-only";
 
 import { supabaseAdmin } from "@/lib/supabase-admin";
-import { WHOLESALE_RULES } from "@/lib/wholesale-rules";
 
 export { WHOLESALE_RULES } from "@/lib/wholesale-rules";
 
