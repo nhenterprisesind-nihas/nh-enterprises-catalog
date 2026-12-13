@@ -21,7 +21,7 @@ export async function GET(
     const { data: fetchedOrder, error: orderError } = await supabaseAdmin
       .from("orders")
       .select(
-        "order_no,customer_name,phone,address,pincode,subtotal,shipping,grand_total,status,created_at,confirmation_opened_at,user_id,customer_update,courier,tracking_number,price_type"
+        "order_no,customer_name,phone,address,pincode,subtotal,shipping,grand_total,status,created_at,confirmation_opened_at,user_id,customer_update,price_type"
       )
       .eq("order_no", orderNo)
       .maybeSingle();

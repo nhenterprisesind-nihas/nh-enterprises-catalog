@@ -31,8 +31,6 @@ interface Order {
   user_id: string | null;
   customer_update: string | null;
   price_type: "retail" | "wholesale" | null;
-  courier?: string | null;
-  tracking_number?: string | null;
 }
 
 interface OrderItem {
@@ -196,7 +194,9 @@ export default function OrderDetailsPage({
       }, 2000);
     } catch (error) {
       console.error(error);
-      alert("Unable to update order.");
+      alert(
+        error instanceof Error ? error.message : "Unable to update order."
+      );
     } finally {
       setUpdating(false);
     }
