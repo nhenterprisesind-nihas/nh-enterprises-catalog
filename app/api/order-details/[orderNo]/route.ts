@@ -2,11 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { normalizeStatus } from "@/lib/order-status";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
+import { ORDER_DETAIL_COLUMNS } from "@/lib/order-columns";
+
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate",
+};
+
+function noStoreJson(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: NO_STORE_HEADERS });
+}
+
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ orderNo: string }> }
 ) {
   const authorizationError = await requireAdmin();
@@ -15,65 +25,51 @@ export async function GET(
   }
 
   try {
-    const {orderNo} = await params;
+    const { orderNo } = await params;
 
-    // Get Order Header
     const { data: fetchedOrder, error: orderError } = await supabaseAdmin
       .from("orders")
-      .select(
-        "order_no,customer_name,phone,address,pincode,subtotal,shipping,grand_total,status,created_at,confirmation_opened_at,user_id,customer_update,courier,tracking_number,price_type"
-      )
+      .select(ORDER_DETAIL_COLUMNS)
       .eq("order_no", orderNo)
-      .single();
+      .maybeSingle();
 
-    if (orderError || !fetchedOrder) {
-      return NextResponse.json(
-        { error: orderError?.message ?? "Order not found." },
-        { status: orderError ? 500 : 404 }
+    if (orderError) {
+      console.error(
+        `Admin order detail query failed [${orderError.code}]: ${orderError.message}`
+      );
+      return noStoreJson(
+        { error: "Couldn't load this order.", code: orderError.code },
+        500
       );
     }
+    if (!fetchedOrder) {
+      return noStoreJson({ error: "Order not found." }, 404);
+    }
+
     const order = {
       ...fetchedOrder,
       status: normalizeStatus(fetchedOrder.status),
     };
 
-    // Get Order Items
     const { data: items, error: itemsError } = await supabaseAdmin
       .from("order_items")
       .select("product_name,quantity,price,amount")
       .eq("order_no", orderNo)
-      .order("id", { ascending: true });
+      .order("product_name", { ascending: true });
 
     if (itemsError) {
-      return NextResponse.json(
-        { error: itemsError.message },
-        { status: 500 }
+      console.error(
+        `Admin order items query failed [${itemsError.code}]: ${itemsError.message}`
+      );
+      return noStoreJson(
+        { error: "Couldn't load this order.", code: itemsError.code },
+        500
       );
     }
 
-  console.log("ORDER DETAILS:", orderNo, order?.status);
-  
-    return NextResponse.json(
-  {
-    order,
-    items,
-  },
-  {
-    headers: {
-      "Cache-Control": "no-store, no-cache, must-revalidate",
-    },
-  }
-);
-  } catch (error) {
-    console.error(error);
-
-    return NextResponse.json(
-      {
-        error: "Unable to fetch order details.",
-      },
-      {
-        status: 500,
-      }
-    );
+    return noStoreJson({ order, items });
+  } catch {
+    console.error("Admin order detail request failed.");
+    return noStoreJson({ error: "Couldn't load this order." }, 500);
   }
 }

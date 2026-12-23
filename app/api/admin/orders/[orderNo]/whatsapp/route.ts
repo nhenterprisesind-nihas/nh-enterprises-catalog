@@ -7,6 +7,7 @@ import {
 import { normalizeIndianMobileNumber } from "@/lib/indian-mobile";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { supabaseAdmin } from "@/lib/supabase-admin";
+import { ORDER_DETAIL_COLUMNS } from "@/lib/order-columns";
 
 type RouteContext = { params: Promise<{ orderNo: string }> };
 
@@ -90,9 +91,7 @@ export async function GET(
     const { orderNo } = await context.params;
     const { data: order, error: orderError } = await supabaseAdmin
       .from("orders")
-      .select(
-        "order_no,status,phone,customer_name,subtotal,shipping,grand_total,address,pincode,courier,tracking_number,price_type"
-      )
+      .select(ORDER_DETAIL_COLUMNS)
       .eq("order_no", orderNo)
       .maybeSingle();
 
@@ -123,7 +122,7 @@ export async function GET(
       .from("order_items")
       .select("product_name, quantity, amount")
       .eq("order_no", orderNo)
-      .order("id", { ascending: true });
+      .order("product_name", { ascending: true });
 
     if (itemsError) {
       throw itemsError;

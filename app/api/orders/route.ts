@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase-server";
 import { requireUser } from "@/lib/auth/requireUser";
 import { getWholesalePrices } from "@/lib/wholesale-prices";
 import { getWholesaleStatus, WHOLESALE_RULES } from "@/lib/wholesale";
+import { ORDER_DETAIL_COLUMNS } from "@/lib/order-columns";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -21,9 +22,7 @@ export async function GET() {
   try {
     const { data, error } = await supabaseAdmin
       .from("orders")
-      .select(
-        "order_no,customer_name,phone,grand_total,status,created_at,confirmation_opened_at,price_type"
-      )
+      .select(ORDER_DETAIL_COLUMNS)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -35,8 +34,14 @@ export async function GET() {
 
     return NextResponse.json(
       data?.map((order) => ({
-        ...order,
+        order_no: order.order_no,
+        customer_name: order.customer_name,
+        phone: order.phone,
+        grand_total: order.grand_total,
         status: normalizeStatus(order.status),
+        created_at: order.created_at,
+        confirmation_opened_at: order.confirmation_opened_at,
+        price_type: order.price_type,
       })),
       { headers: NO_STORE_HEADERS }
     );

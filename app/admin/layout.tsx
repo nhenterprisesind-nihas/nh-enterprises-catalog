@@ -33,6 +33,7 @@ export default async function AdminLayout({
   const isReports = pathname.startsWith("/admin/reports");
   const isWholesale = pathname.startsWith("/admin/wholesale");
   const isAppearance = pathname.startsWith("/admin/appearance");
+  const isSystem = pathname.startsWith("/admin/system");
   const isInvoice = pathname.includes("/invoice");
 
   if (isInvoice) {
@@ -123,6 +124,17 @@ export default async function AdminLayout({
             }`}
           >
             🎨 Appearance
+          </Link>
+
+          <Link
+            href="/admin/system"
+            className={`block rounded-lg px-4 py-3 transition ${
+              isSystem
+                ? "bg-brand text-on-brand"
+                : "hover:bg-slate-800"
+            }`}
+          >
+            System check
           </Link>
         </nav>
 
